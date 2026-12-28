@@ -1,6 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { useToast } from '../../../hooks/useToast';
 import { api, ApiError } from '../../../lib/api';
+import { FormInput, FormSelect } from '../../../shared/components/FormField';
 
 type ItemFields = {
     name: string;
@@ -18,8 +19,6 @@ type Props = {
     currency: string;
     onClose: () => void;
 };
-
-const field = 'mt-1 h-11 w-full rounded-md border border-border bg-surface px-3 focus:outline-accent';
 
 export default function CreateScannedItem({ barcode, currency, onClose }: Props) {
     const toast = useToast();
@@ -50,37 +49,21 @@ export default function CreateScannedItem({ barcode, currency, onClose }: Props)
             <h2 className='text-lg font-bold'>Create item</h2>
             <p className='mt-1 break-all text-sm text-text-muted'>New code · {barcode}</p>
             <fieldset disabled={isSubmitting} className='mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2'>
-                <label>Product name
-                    <input className={field} required pattern='.*\S.*' {...register('name')} />
-                </label>
-                <label>Company
-                    <input className={field} required pattern='.*\S.*' {...register('company')} />
-                </label>
-                <label>Category
-                    <select className={field} {...register('primaryCategory')}>
-                        <option value='beer'>Beer</option>
-                        <option value='cider'>Cider</option>
-                        <option value='wine'>Wine</option>
-                        <option value='spirit'>Spirit</option>
-                        <option value='soda'>Soda</option>
-                        <option value='other'>Other</option>
-                    </select>
-                </label>
-                <label>Subcategory (optional)
-                    <input className={field} {...register('secondaryCategory')} />
-                </label>
-                <label>Volume (ml)
-                    <input className={field} type='number' min='0' step='any' required {...register('volume', { valueAsNumber: true })} />
-                </label>
-                <label>Alcohol (%)
-                    <input className={field} type='number' min='0' max='100' step='any' required {...register('abv', { valueAsNumber: true })} />
-                </label>
-                <label>Quantity
-                    <input className={field} type='number' min='1' required {...register('amount', { valueAsNumber: true })} />
-                </label>
-                <label>Total paid ({currency})
-                    <input className={field} type='number' min='0' step='0.01' required {...register('price', { valueAsNumber: true })} />
-                </label>
+                <FormInput label='Product name' required pattern='.*\S.*' {...register('name')} />
+                <FormInput label='Company' required pattern='.*\S.*' {...register('company')} />
+                <FormSelect label='Category' {...register('primaryCategory')}>
+                    <option value='beer'>Beer</option>
+                    <option value='cider'>Cider</option>
+                    <option value='wine'>Wine</option>
+                    <option value='spirit'>Spirit</option>
+                    <option value='soda'>Soda</option>
+                    <option value='other'>Other</option>
+                </FormSelect>
+                <FormInput label='Subcategory (optional)' {...register('secondaryCategory')} />
+                <FormInput label='Volume (ml)' type='number' min='0' step='any' required {...register('volume', { valueAsNumber: true })} />
+                <FormInput label='Alcohol (%)' type='number' min='0' max='100' step='any' required {...register('abv', { valueAsNumber: true })} />
+                <FormInput label='Quantity' type='number' min='1' required {...register('amount', { valueAsNumber: true })} />
+                <FormInput label={`Total paid (${currency})`} type='number' min='0' step='0.01' required {...register('price', { valueAsNumber: true })} />
             </fieldset>
             {errors.root && <p role='alert' className='mt-4 text-danger'>{errors.root.message}</p>}
             <div className='mt-5 flex justify-end gap-3'>

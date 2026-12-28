@@ -1,11 +1,10 @@
 import { Button } from '@base-ui/react/button';
-import { Field } from '@base-ui/react/field';
 import { Fieldset } from '@base-ui/react/fieldset';
 import { Form } from '@base-ui/react/form';
-import { Input } from '@base-ui/react/input';
 
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { validateEmail } from '../../../lib/validators/email.validator';
+import { FormInput } from '../../../shared/components/FormField';
 import { useSlidingPanel } from '../../../shared/components/SlidingPanelContext';
 import LoginInfoPanel from './LoginInfoPanel';
 import { useAuth } from '../../../hooks/useAuth';
@@ -34,7 +33,7 @@ export default function LoginForm() {
     };
 
     return (
-        <Form className='flex items-center justify-center' onSubmit={handleSubmit(onSubmit)}>
+        <Form className='flex w-full items-center justify-center' onSubmit={handleSubmit(onSubmit)}>
             <Fieldset.Root className='flex w-full max-w-64 flex-col gap-4'>
                 <Fieldset.Legend className='border-b border-border pb-3 text-lg font-bold text-text'>
                     <div className='text-lg flex flex-row gap-2 items-center font-bold text-text'>
@@ -54,31 +53,19 @@ export default function LoginForm() {
                     </div>
                 </Fieldset.Legend>
 
-                <Field.Root className='flex flex-col items-start gap-1'>
-                    <Field.Label className='text-sm font-bold text-text'>Email</Field.Label>
-                    <Field.Control
-                        {...register('email', {
-                            required: 'Email is required',
-                            validate: validateEmail,
-                        })}
-                        className='h-10 w-full rounded-md border border-border bg-surface pl-3.5 text-base text-text focus:outline-2 focus:-outline-offset-1 focus:outline-accent font-normal'
-                        placeholder='Enter email'
-                    />
-                    {errors.email && <p className='text-xs text-red-500'>{errors.email.message}</p>}
-                </Field.Root>
-                <Field.Root className='flex flex-col items-start gap-1'>
-                    <Field.Label className='text-sm font-bold text-text'>Password</Field.Label>
-                    <Field.Control
-                        render={
-                            <Input
-                                {...register('password', { required: true })}
-                                type='password'
-                                className='h-10 w-full rounded-md border border-border bg-surface pl-3.5 text-base text-text focus:outline-2 focus:-outline-offset-1 focus:outline-accent font-normal'
-                                placeholder='Enter password'
-                            />
-                        }
-                    />
-                </Field.Root>
+                <FormInput
+                    label='Email'
+                    autoComplete='username'
+                    error={errors.email?.message}
+                    {...register('email', { required: 'Email is required', validate: validateEmail })}
+                />
+                <FormInput
+                    label='Password'
+                    type='password'
+                    autoComplete='current-password'
+                    error={errors.password?.message}
+                    {...register('password', { required: 'Password is required' })}
+                />
                 {errors.root && <p role='alert'>{errors.root.message}</p>}
                 <Button
                     disabled={isSubmitting}
