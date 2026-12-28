@@ -1,4 +1,4 @@
-import { convertFromDKK } from '@services/currency.service';
+import { convertFromDKK, displayCurrency } from '@services/currency.service';
 import { Type } from '@sinclair/typebox';
 import { FastifyPluginCallback, FastifySchema } from 'fastify';
 
@@ -51,7 +51,7 @@ export default <FastifyPluginCallback>function (app, opts, done) {
                     .sort({ [sortBy]: sortDirection })
                     .skip(resultsToSkip)
                     .limit(entriesPrPage)
-                    .select('_id name primaryCategory secondaryCategory averagePrice currentStock totalStockValue abv volume updatedAt createdAt'),
+                    .select('_id name company barcode primaryCategory secondaryCategory averagePrice currentStock totalStockValue abv volume updatedAt createdAt'),
                 ItemModel.countDocuments(filter),
                 ItemModel.countDocuments(),
             ]);
@@ -60,13 +60,14 @@ export default <FastifyPluginCallback>function (app, opts, done) {
 
             // Get users currency setting for convertion of prices and values
             const user = await UserModel.findById(req.user.userId).select('currency');
-            const currency = user?.currency || 'DKK';
+            const currency = displayCurrency(user?.currency || 'DKK');
 
             await reply.send({
                 items: items.map(item => {
                     const obj = item.toObject();
                     return {
                         ...obj,
+                        barcode: obj.barcode ?? null,
                         averagePrice: convertFromDKK(obj.averagePrice, currency),
                         totalStockValue: convertFromDKK(obj.totalStockValue, currency),
                     };

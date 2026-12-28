@@ -5,6 +5,7 @@ import { FastifyReplyTypebox, FastifyRequestTypebox } from '@lib/fastify-types';
 import { NotFoundError } from '@lib/http-errors';
 import { UserModel } from '@lib/mongodb/models/user.model';
 import { userPublicSchema } from '@lib/schemas/user.schema';
+import { userResponse } from '@lib/user-response';
 
 export default <FastifyPluginCallback>function (app, opts, done) {
     const schema = {
@@ -35,7 +36,7 @@ export default <FastifyPluginCallback>function (app, opts, done) {
                 throw new NotFoundError('User not found');
             }
 
-            await reply.send(user.toObject());
+            await reply.send(userResponse(user));
         },
     });
 

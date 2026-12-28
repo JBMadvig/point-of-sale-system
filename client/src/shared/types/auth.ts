@@ -12,6 +12,7 @@ export type User = {
 	role: 'admin' | 'user' | 'sudo-admin';
 	balance: number;
 	currency: string;
+	preferredCurrency: string;
 	avatarUrl: string;
 	createdAt: string;
 	updatedAt: string;

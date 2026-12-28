@@ -24,6 +24,7 @@ export const userPublicSchema = Type.Object({
     role: userRolesEnum,
     balance: Type.Number(),
     currency: Type.String({ pattern: '^[A-Z]{3}$' }),
+    preferredCurrency: Type.String(),
     // TODO: Make required (Type.Number()) once all existing users have been updated with tokenVersion
     tokenVersion: Type.Optional(Type.Number({ default: 0 })),
     avatarUrl: Type.String(),
@@ -38,6 +39,7 @@ export const userDashboardSchema = Type.Object({
     role: userRolesEnum,
     balance: Type.Number(),
     currency: Type.String({ pattern: '^[A-Z]{3}$' }),
+    preferredCurrency: Type.String(),
     // TODO: Make required (Type.Number()) once all existing users have been updated with tokenVersion
     tokenVersion: Type.Optional(Type.Number({ default: 0 })),
     createdAt: MongooseDateType,

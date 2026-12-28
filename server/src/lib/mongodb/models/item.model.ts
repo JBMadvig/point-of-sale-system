@@ -43,8 +43,8 @@ export class Item extends TimeStamps {
 	@prop({ type: () => Number, required: true, default: 0 })
 	public totalStockValue: number;
 
-	@prop({ type: () => String, sparse: true, unique: true, default: null })
-	public barcode: string;
+	@prop({ type: () => String, sparse: true, unique: true })
+	public barcode?: string;
 }
 
 export const ItemModel = getModelForClass(Item);

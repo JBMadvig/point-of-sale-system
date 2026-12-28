@@ -1,4 +1,4 @@
-import { convertFromDKK, convertToDKK } from '@services/currency.service';
+import { convertToDKK, requireCurrency } from '@services/currency.service';
 import { Type } from '@sinclair/typebox';
 import { FastifyPluginCallback, FastifySchema } from 'fastify';
 import { MongoServerError } from 'mongodb';
@@ -9,6 +9,7 @@ import { BadRequestError, ConflictError, ForbiddenError, InternalServerError, No
 import { generateTokens } from '@lib/jwt-helper';
 import { UserModel, UserRoles } from '@lib/mongodb/models/user.model';
 import { userPublicSchema, userRolesEnum } from '@lib/schemas/user.schema';
+import { userResponse } from '@lib/user-response';
 
 export default <FastifyPluginCallback>function (app, _opts, done) {
     const schema = {
@@ -92,6 +93,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
                 if (!isAdminOrAbove && !isSelf) {
                     throw new ForbiddenError('You do not have permission to update this user\'s currency');
                 }
+                requireCurrency(req.body.currency);
                 targetUser.currency = req.body.currency;
             }
 
@@ -165,13 +167,8 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
                 refreshToken = tokens.refreshToken;
             }
 
-            const userObj = targetUser.toObject();
-
             await reply.send({
-                user: {
-                    ...userObj,
-                    balance: convertFromDKK(userObj.balance, userObj.currency),
-                },
+                user: userResponse(targetUser),
                 ...(accessToken && { accessToken }),
                 ...(refreshToken && { refreshToken }),
             });

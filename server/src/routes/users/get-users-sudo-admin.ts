@@ -1,4 +1,3 @@
-import { convertFromDKK } from '@services/currency.service';
 import { Type } from '@sinclair/typebox';
 import { FastifyPluginCallback, FastifySchema } from 'fastify';
 
@@ -6,6 +5,7 @@ import { requireRole } from '@lib/auth-hooks';
 import { FastifyReplyTypebox, FastifyRequestTypebox } from '@lib/fastify-types';
 import { UserModel } from '@lib/mongodb/models/user.model';
 import { userDashboardSchema } from '@lib/schemas/user.schema';
+import { userResponse } from '@lib/user-response';
 
 export default <FastifyPluginCallback>function (app, opts, done) {
     const schema = {
@@ -30,12 +30,7 @@ export default <FastifyPluginCallback>function (app, opts, done) {
             const user = await UserModel.findById(req.user.userId).select('currency');
             const currency = user?.currency || 'DKK';
 
-            await reply.send(users.map(user => {
-                const userObject = user.toObject();
-                // Convert balance from DKK to the user's currency
-                userObject.balance = convertFromDKK(userObject.balance, currency);
-                return userObject;
-            }));
+            await reply.send(users.map(entry => userResponse(entry, currency)));
         },
     });
 

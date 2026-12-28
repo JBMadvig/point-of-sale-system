@@ -1,4 +1,4 @@
-import { convertFromDKK } from '@services/currency.service';
+import { convertFromDKK, displayCurrency } from '@services/currency.service';
 import { sendToSubscribers } from '@services/websocket.service';
 import { Type } from '@sinclair/typebox';
 import { FastifyPluginCallback, FastifySchema } from 'fastify';
@@ -59,11 +59,12 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
                 case itemExists: {
 
                     const user = await UserModel.findById(req.user.userId).select('currency');
-                    const currency = user?.currency || 'DKK';
+                    const currency = displayCurrency(user?.currency || 'DKK');
 
                     const obj = item.toObject();
                     const mappedItem = {
                         ...obj,
+                        barcode: obj.barcode ?? null,
                         averagePrice: convertFromDKK(obj.averagePrice, currency),
                     };
 
@@ -73,7 +74,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
                             id: obj._id.toString(),
                             name: obj.name,
                             company: obj.company,
-                            barcode: obj.barcode,
+                            barcode: obj.barcode ?? null,
                             primaryCategory: obj.primaryCategory,
                             secondaryCategory: obj.secondaryCategory,
                             averagePrice: convertFromDKK(obj.averagePrice, currency),

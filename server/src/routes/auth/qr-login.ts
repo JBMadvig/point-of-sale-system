@@ -8,6 +8,7 @@ import { generateTokens } from '@lib/jwt-helper';
 import { QrTokenModel } from '@lib/mongodb/models/qr-token.model';
 import { UserModel } from '@lib/mongodb/models/user.model';
 import { qrLoginRequestSchema, qrLoginResponseSchema } from '@lib/schemas/qr-auth.schema';
+import { userResponse } from '@lib/user-response';
 
 export default <FastifyPluginCallback>function (app, _opts, done) {
     const schema = {
@@ -55,11 +56,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
                 userId: user._id.toString(),
             });
 
-            const { password: _, ...userResponse } = user.toObject();
-
-            await reply.send({
-                user: userResponse,
-            });
+            await reply.send({ user: userResponse(user) });
         },
     });
 
