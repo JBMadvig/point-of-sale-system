@@ -31,8 +31,7 @@ export default function LandingSettings() {
                     <ThemeButton theme='dark' text='Dark Mode' />
                 </ButtonGroup>
             </PanelItem>
-            <PanelItem className='flex flex-col gap-2 mt-auto'>
-                <h3 className='text-lg font-semibold text-text'>Logout</h3>
+            <PanelItem className='flex flex-col mt-auto'>
                 <Button variant='secondary' onClick={onLogOut}>
                     Logout
                 </Button>

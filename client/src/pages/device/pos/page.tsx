@@ -19,7 +19,18 @@ export default function PointOfSale() {
 
     return (
         <main className='flex flex-col items-center gap-4 p-6'>
-            <h1 className='text-2xl font-bold'>Point of sale</h1>
+            <header className='grid w-full grid-cols-[1fr_auto] items-center gap-3 sm:grid-cols-[1fr_auto_1fr]'>
+                <h1 className='text-2xl font-bold sm:col-start-2'>Point of sale</h1>
+                <Button
+                    variant='secondary'
+                    className='justify-self-end'
+                    onClick={() => logout(true).catch(() =>
+                        toast.add({ title: 'Unable to log out. Please retry.', type: 'error' })
+                    )}
+                >
+                    Log out
+                </Button>
+            </header>
             <p>{user?.name} · {connected ? 'Ready to scan' : 'Connecting…'}</p>
             {scan?.type === 'item-scanned' && <p>Last scan: {scan.item.name}</p>}
             {scan?.type === 'new-item-scanned' && user && (
@@ -32,14 +43,6 @@ export default function PointOfSale() {
                     )}
                 />
             )}
-            <Button
-                variant='secondary'
-                onClick={() => logout(true).catch(() =>
-                    toast.add({ title: 'Unable to log out. Please retry.', type: 'error' })
-                )}
-            >
-                Log out
-            </Button>
         </main>
     );
 }
