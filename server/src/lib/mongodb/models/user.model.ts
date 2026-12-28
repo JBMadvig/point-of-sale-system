@@ -1,6 +1,6 @@
 import { DocumentType, getModelForClass, pre, prop } from '@typegoose/typegoose';
 import { TimeStamps } from '@typegoose/typegoose/lib/defaultClasses';
-import bcrypt from 'bcrypt';
+import { compare, genSalt, hash } from 'bcrypt';
 
 export enum UserRoles {
     ADMIN = 'admin',
@@ -13,8 +13,8 @@ export enum UserRoles {
     if (!this.isModified('password')) return next();
 
     try {
-        const salt = await bcrypt.genSalt(10);
-        this.password = await bcrypt.hash(this.password, salt);
+        const salt = await genSalt(10);
+        this.password = await hash(this.password, salt);
         next();
     } catch (error) {
         next(error as Error);
@@ -53,7 +53,7 @@ export class User extends TimeStamps {
 
     // Method to compare password
     public async comparePassword(candidatePassword: string): Promise<boolean> {
-        return await bcrypt.compare(candidatePassword, this.password);
+        return await compare(candidatePassword, this.password);
     }
 }
 

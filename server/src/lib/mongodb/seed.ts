@@ -1,43 +1,20 @@
 import { UserModel, UserRoles } from './models/user.model';
 
 export async function seedDatabase() {
-    console.log('🌱 Checking database seed status...');
-
-    try {
-        // Check if sudo-admin user exists
-        const sudoAdminExists = await UserModel.findOne({
-            email: 'mail@mail.com',
-        });
-
-        if (!sudoAdminExists) {
-            console.log('📝 Creating default SUDO Admin user...');
-
-            const sudoAdmin = new UserModel({
-                name: 'SUDO Admin User',
-                email: 'mail@mail.com',
-                password: 'admin123', // Will be hashed by pre-save hook
-                role: UserRoles.SUDO_ADMIN,
-                balance: 0,
-                currency: 'DKK',
-                avatarUrl: 'https://i.pravatar.cc/500?img=1',
-            });
-
-            try {
-                await sudoAdmin.save();
-                console.log('✅ Default SUDO Admin user created successfully');
-            } catch (error: unknown) {
-                // Handle race condition where another instance created the user
-                if (error instanceof Error && 'code' in error && error.code === 11000) {
-                    console.log('✅ SUDO Admin user already exists (race condition handled)');
-                    return;
-                }
-                throw error;
-            }
-        } else {
-            console.log('✅ SUDO Admin user already exists, skipping seed');
-        }
-    } catch (error) {
-        console.error('❌ Error seeding database:', error);
-        throw error;
+    const email = process.env.SEED_ADMIN_EMAIL;
+    const password = process.env.SEED_ADMIN_PASSWORD;
+    if (process.env.NODE_ENV === 'production' || (!email && !password)) return;
+    if (!email || !password || password.length < 8) {
+        throw new Error('Provide a seed email and a password of at least 8 characters');
     }
+
+    // Only bootstrap an empty database. Renaming a user must never recreate the account.
+    if (await UserModel.exists({})) return;
+
+    await UserModel.create({
+        name: 'SUDO Admin User',
+        email,
+        password,
+        role: UserRoles.SUDO_ADMIN,
+    });
 }
