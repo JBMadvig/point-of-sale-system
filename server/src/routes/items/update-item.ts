@@ -113,7 +113,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
             }
 
             return reply.status(200).send({
-                itemUpdated: updatedItem.toObject(),
+                itemUpdated: { ...updatedItem.toObject(), barcode: updatedItem.barcode ?? null },
                 currency,
                 avgPriceChange: {
                     prevAvgPrice: convertFromDKK(prevItem.averagePrice, currency),

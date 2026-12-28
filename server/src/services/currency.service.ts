@@ -1,3 +1,5 @@
+import { BadRequestError } from '@lib/http-errors';
+
 const BASE_CURRENCY = 'DKK';
 const API_URL = `https://api.frankfurter.dev/v1/latest?base=${BASE_CURRENCY}`;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -86,32 +88,31 @@ export function destroyCurrencyService(): void {
     cachedRates = {};
 }
 
+function hasRate(currency: string): boolean {
+    const rate = cachedRates[currency];
+    return Number.isFinite(rate) && rate > 0;
+}
+
+export function displayCurrency(preferred: string): string {
+    return hasRate(preferred) ? preferred : BASE_CURRENCY;
+}
+
+export function requireCurrency(currency: string): void {
+    if (currency !== BASE_CURRENCY && !hasRate(currency)) {
+        throw new BadRequestError('No exchange rate available for the requested currency');
+    }
+}
+
 export function convertFromDKK(amount: number, targetCurrency: string): number {
-    if (targetCurrency === BASE_CURRENCY) {
-        return amount;
-    }
-
-    const rate = cachedRates[targetCurrency];
-    if (!rate) {
-        console.warn(`No exchange rate found for ${targetCurrency}, returning DKK value`);
-        return amount;
-    }
-
-    return Math.round(amount * rate * 100) / 100;
+    requireCurrency(targetCurrency);
+    if (targetCurrency === BASE_CURRENCY) return amount;
+    return Math.round(amount * cachedRates[targetCurrency] * 100) / 100;
 }
 
 export function convertToDKK(amount: number, sourceCurrency: string): number {
-    if (sourceCurrency === BASE_CURRENCY) {
-        return amount;
-    }
-
-    const rate = cachedRates[sourceCurrency];
-    if (!rate) {
-        console.warn(`No exchange rate found for ${sourceCurrency}, returning original value`);
-        return amount;
-    }
-
-    return Math.round((amount / rate) * 100) / 100;
+    requireCurrency(sourceCurrency);
+    if (sourceCurrency === BASE_CURRENCY) return amount;
+    return Math.round((amount / cachedRates[sourceCurrency]) * 100) / 100;
 }
 
 export function getAvailableCurrencies(): string[] {

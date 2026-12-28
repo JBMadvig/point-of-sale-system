@@ -5,6 +5,7 @@ import { UnauthorizedError } from '@lib/http-errors';
 import { generateTokens, verifyRefreshToken } from '@lib/jwt-helper';
 import { UserModel } from '@lib/mongodb/models/user.model';
 import { authResponseSchema } from '@lib/schemas/user.schema';
+import { userResponse } from '@lib/user-response';
 
 export default <FastifyPluginCallback>function (app, _opts, done) {
     const schema = {
@@ -22,7 +23,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
             reply: FastifyReplyTypebox<typeof schema>,
         ) => {
             // Verify refresh token
-            const payload = await verifyRefreshToken(req);
+            const payload = verifyRefreshToken(req);
 
             // Find user
             const user = await UserModel.findById(payload.userId);
@@ -38,9 +39,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
             // Generate new tokens (sets HttpOnly cookies automatically)
             await generateTokens(reply, user);
 
-            await reply.send({
-                user: user.toObject(),
-            });
+            await reply.send({ user: userResponse(user) });
         },
     });
 

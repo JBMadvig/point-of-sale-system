@@ -1,28 +1,13 @@
-import { FastifyInstance } from 'fastify';
+import { FastifyInstance, FastifyRequest, preHandlerHookHandler } from 'fastify';
 
-export const activeConnections: {
-    webSocket: WebSocket,
-    roomsSubscribed: string[],
-}[] = [];
+import { authenticateHook } from '@lib/auth-hooks';
+import { deviceTokenHook } from '@lib/device-auth-hook';
+import { ForbiddenError } from '@lib/http-errors';
+import { JWTPayload } from '@lib/jwt-helper';
 
-type Payload = {
-    type: 'ping',
-} | {
-    type: 'initRequest',
-} | {
-    type: 'subscribe',
-    room: string,
-} | {
-    type: 'unsubscribe',
-    room: string,
-} | {
-    type: 'pos-login',
-    userId: string,
-} | {
-    type: 'pos-logout',
-    userId: string,
-} | {
+type Scan = {
     type: 'item-scanned',
+    currency: string,
     item: {
         id: string;
         name: string;
@@ -38,81 +23,88 @@ type Payload = {
 } | {
     type: 'new-item-scanned',
     barcode: string;
+};
+
+interface Connection {
+    socket: WebSocket;
+    user: JWTPayload;
+    deviceId?: string;
+    deviceName?: string;
 }
 
-export const initWebsocket = async(fastify: FastifyInstance) => {
-    await fastify.register(function (fastify) {
-        fastify.get('/ws', { websocket: true }, (newSocket: WebSocket) => {
-            newSocket.send(JSON.stringify({ type: 'initRequest' }));
-            activeConnections.push({
-                webSocket: newSocket,
-                roomsSubscribed: [],
-            });
+const connections = new Set<Connection>();
 
-            newSocket.addEventListener('message', (message: MessageEvent<string>) => {
-                try {
-                    const data = JSON.parse(message.data) as Payload;
-                    handleIncomingMessage(newSocket, data);
-                } catch (error) {
-                    console.error('Invalid JSON received:', message.data, 'error:', error);
-                }
-            });
+function forUser(user: JWTPayload) {
+    return Array.from(connections).filter(conn =>
+        conn.user.userId === user.userId && conn.user.tokenVersion === user.tokenVersion &&
+        conn.socket.readyState === conn.socket.OPEN,
+    );
+}
 
-            newSocket.addEventListener('close', () => {
-                const index = activeConnections.findIndex((s) => s.webSocket === newSocket);
-                if (index > -1) {
-                    activeConnections.splice(index, 1);
-                }
-            });
-        });
+export function connectedDevice(user: JWTPayload) {
+    return forUser(user).find(conn => conn.deviceId);
+}
+
+export function sendScan(user: JWTPayload, scan: Scan) {
+    for (const conn of forUser(user)) {
+        if (conn.deviceId) conn.socket.send(JSON.stringify(scan));
+    }
+}
+
+export function disconnectDevice(deviceId: string) {
+    for (const conn of connections) {
+        if (conn.deviceId !== deviceId) continue;
+        removeConnection(conn);
+        conn.socket.close();
+    }
+}
+
+function notifyPhone(user: JWTPayload, type: 'pos-login' | 'pos-logout') {
+    for (const conn of forUser(user)) {
+        if (!conn.deviceId) conn.socket.send(JSON.stringify({ type, userId: user.userId }));
+    }
+}
+
+function removeConnection(conn: Connection) {
+    if (connections.delete(conn) && conn.deviceId) notifyPhone(conn.user, 'pos-logout');
+}
+
+function connect(socket: WebSocket, req: FastifyRequest) {
+    // Rooms are derived from authenticated cookies. Clients cannot select another user.
+    const conn = {
+        socket,
+        user: req.user,
+        deviceId: req.device?._id.toString(),
+        deviceName: req.device?.deviceName,
+    };
+    connections.add(conn);
+    const expiry = setTimeout(() => socket.close(), req.user.exp * 1000 - Date.now()).unref();
+    if (conn.deviceId) notifyPhone(req.user, 'pos-login');
+
+    socket.addEventListener('close', () => {
+        clearTimeout(expiry);
+        removeConnection(conn);
     });
-};
+}
 
-export const sendToAllSocket = (payload: Payload) => {
-    for (const conn of activeConnections) {
-        conn.webSocket.send(JSON.stringify(payload));
+const checkOrigin: preHandlerHookHandler = (req, _reply, done) => {
+    const origin = req.headers.origin;
+    if (origin && (!URL.canParse(origin) || new URL(origin).host !== req.headers.host)) {
+        throw new ForbiddenError('WebSocket origin denied');
     }
+    done();
 };
 
-export const sendToSubscribers = (roomId: string, payload: Payload) => {
-    for (const conn of activeConnections) {
-        if (conn.roomsSubscribed.includes(roomId)) {
-            conn.webSocket.send(JSON.stringify(payload));
-        }
-    }
-};
-
-const handleIncomingMessage = (socket: WebSocket, payload: Payload) => {
-    switch (payload.type) {
-        case 'ping':
-            console.log('Ping');
-            break;
-
-        case 'subscribe': {
-            const conn = activeConnections.find((c) => c.webSocket === socket);
-            if (conn && !conn.roomsSubscribed.includes(payload.room)) {
-                conn.roomsSubscribed.push(payload.room);
-            }
-            break;
-        }
-
-        case 'unsubscribe': {
-            const conn = activeConnections.find((c) => c.webSocket === socket);
-            if (conn) {
-                conn.roomsSubscribed = conn.roomsSubscribed.filter((r) => r !== payload.room);
-            }
-            break;
-        }
-
-        // These are only ever sent by the server
-        case 'initRequest':
-        case 'pos-login':
-        case 'pos-logout':
-        case 'item-scanned':
-        case 'new-item-scanned':
-            break;
-
-        default:
-            payload satisfies never;
-    }
-};
+export async function initWebsocket(app: FastifyInstance) {
+    await app.register(function (fastify, _opts, done) {
+        fastify.get('/api/auth/ws', {
+            websocket: true,
+            preHandler: [ checkOrigin, authenticateHook ],
+        }, connect);
+        fastify.get('/api/auth/ws/pos', {
+            websocket: true,
+            preHandler: [ checkOrigin, authenticateHook, deviceTokenHook ],
+        }, connect);
+        done();
+    });
+}

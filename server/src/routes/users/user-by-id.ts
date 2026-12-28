@@ -1,4 +1,3 @@
-import { convertFromDKK } from '@services/currency.service';
 import { Type } from '@sinclair/typebox';
 import { FastifyPluginCallback, FastifySchema } from 'fastify';
 
@@ -7,6 +6,7 @@ import { FastifyReplyTypebox, FastifyRequestTypebox } from '@lib/fastify-types';
 import { UnauthorizedError } from '@lib/http-errors';
 import { UserModel } from '@lib/mongodb/models/user.model';
 import { userPublicSchema } from '@lib/schemas/user.schema';
+import { userResponse } from '@lib/user-response';
 
 export default <FastifyPluginCallback>function (app, opts, done) {
     const schema = {
@@ -33,12 +33,7 @@ export default <FastifyPluginCallback>function (app, opts, done) {
                 throw new UnauthorizedError('User not found');
             }
 
-            const userObj = user.toObject();
-
-            await reply.send({
-                ...userObj,
-                balance: convertFromDKK(userObj.balance, userObj.currency),
-            });
+            await reply.send(userResponse(user));
         },
     });
 

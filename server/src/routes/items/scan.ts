@@ -1,5 +1,5 @@
-import { convertFromDKK } from '@services/currency.service';
-import { sendToSubscribers } from '@services/websocket.service';
+import { convertFromDKK, displayCurrency } from '@services/currency.service';
+import { sendScan } from '@services/websocket.service';
 import { Type } from '@sinclair/typebox';
 import { FastifyPluginCallback, FastifySchema } from 'fastify';
 
@@ -13,7 +13,7 @@ import { CollectionItemSchema } from '@lib/schemas/item.schema';
 export default <FastifyPluginCallback>function (app, _opts, done) {
     const schema = {
         body: Type.Object({
-            barcode: Type.String(),
+            barcode: Type.String({ pattern: '\\S' }),
             targetUserId: Type.String(),
         }),
         response: {
@@ -34,7 +34,8 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
             req: FastifyRequestTypebox<typeof schema>,
             reply: FastifyReplyTypebox<typeof schema>,
         ) => {
-            const { barcode, targetUserId } = req.body;
+            const { targetUserId } = req.body;
+            const barcode = req.body.barcode.trim();
 
             const item = await ItemModel.findOne({ barcode });
             const itemExists = !!item;
@@ -46,7 +47,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
 
                 case !itemExists:
                     // Notify POS clients about the new barcode, so they can prompt the user to add it or use the barcode for creating new items
-                    sendToSubscribers(`pos:${targetUserId}`, {
+                    sendScan(req.user, {
                         type: 'new-item-scanned',
                         barcode,
                     });
@@ -59,21 +60,23 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
                 case itemExists: {
 
                     const user = await UserModel.findById(req.user.userId).select('currency');
-                    const currency = user?.currency || 'DKK';
+                    const currency = displayCurrency(user?.currency || 'DKK');
 
                     const obj = item.toObject();
                     const mappedItem = {
                         ...obj,
+                        barcode: obj.barcode ?? null,
                         averagePrice: convertFromDKK(obj.averagePrice, currency),
                     };
 
-                    sendToSubscribers(`pos:${targetUserId}`, {
+                    sendScan(req.user, {
                         type: 'item-scanned',
+                        currency,
                         item: {
                             id: obj._id.toString(),
                             name: obj.name,
                             company: obj.company,
-                            barcode: obj.barcode,
+                            barcode: obj.barcode ?? null,
                             primaryCategory: obj.primaryCategory,
                             secondaryCategory: obj.secondaryCategory,
                             averagePrice: convertFromDKK(obj.averagePrice, currency),

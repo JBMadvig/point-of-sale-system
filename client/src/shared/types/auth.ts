@@ -2,7 +2,8 @@ export type AuthContextType = {
 	user: User | null;
 	isLoading: boolean;
 	login: (email: string, password: string) => Promise<void>;
-	logout: () => Promise<void>;
+	qrLogin: (token: string) => Promise<void>;
+	logout: (pos?: boolean) => Promise<void>;
 };
 
 export type User = {
@@ -12,6 +13,7 @@ export type User = {
 	role: 'admin' | 'user' | 'sudo-admin';
 	balance: number;
 	currency: string;
+	preferredCurrency: string;
 	avatarUrl: string;
 	createdAt: string;
 	updatedAt: string;

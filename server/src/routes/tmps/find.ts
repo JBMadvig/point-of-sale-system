@@ -1,4 +1,4 @@
-import { Type } from '@sinclair/typebox';
+import { Static, Type } from '@sinclair/typebox';
 import { FastifyPluginCallback, FastifySchema } from 'fastify';
 import { PipelineStage } from 'mongoose';
 
@@ -43,7 +43,7 @@ export default <FastifyPluginCallback>function (app, opts, done) {
                 });
             }
 
-            const docs = await TmpModel.aggregate(aggregatePipeline).exec();
+            const docs = await TmpModel.aggregate<Static<typeof tmpSchema>>(aggregatePipeline).exec();
             await reply.send(docs);
         },
     });

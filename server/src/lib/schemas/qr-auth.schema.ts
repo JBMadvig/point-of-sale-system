@@ -51,11 +51,6 @@ export const deviceRenameResponseSchema = Type.Object({
     deviceName: Type.String(),
 });
 
-// POST /api/auth/pos-logout request body
-export const posLogoutRequestSchema = Type.Object({
-    userId: Type.String(),
-});
-
 // POST /api/auth/pos-logout response
 export const posLogoutResponseSchema = Type.Object({
     success: Type.Boolean(),
@@ -65,4 +60,5 @@ export const posLogoutResponseSchema = Type.Object({
 export const posStatusResponseSchema = Type.Object({
     loggedIn: Type.Boolean(),
     userId: Type.Optional(Type.String()),
+    deviceName: Type.Optional(Type.String()),
 });

@@ -1,7 +1,7 @@
 import { Type } from '@sinclair/typebox';
 import { FastifyPluginCallback, FastifySchema } from 'fastify';
 
-import { requireRole } from '@lib/auth-hooks';
+import { ensureAnotherSudoAdmin, requireRole } from '@lib/auth-hooks';
 import { FastifyReplyTypebox, FastifyRequestTypebox, ObjectIdStringType } from '@lib/fastify-types';
 import { ForbiddenError, NotFoundError } from '@lib/http-errors';
 import { UserModel, UserRoles } from '@lib/mongodb/models/user.model';
@@ -35,10 +35,7 @@ export default <FastifyPluginCallback>function (app, opts, done) {
                     throw new ForbiddenError('Only sudo-admins can delete sudo-admin accounts');
                 }
 
-                const sudoAdminCount = await UserModel.countDocuments({ role: UserRoles.SUDO_ADMIN }).exec();
-                if (sudoAdminCount <= 1) {
-                    throw new ForbiddenError('Cannot delete the last sudo-admin account');
-                }
+                await ensureAnotherSudoAdmin(req.params.userId);
             }
 
             await UserModel.findByIdAndDelete(req.params.userId).exec();

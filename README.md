@@ -1,13 +1,13 @@
 # Hundebassinet – POS & Inventory Management
 
-A full-stack Point of Sale and inventory management system built on the MFAN stack (MongoDB, Fastify, Angular, Node.js), containerized with Docker.
+A full-stack Point of Sale and inventory management system built with MongoDB, Fastify, React and Node.js, containerized with Docker.
 
 ## Current Features
 
-- **Point of Sale** – Basket management, real-time updates via WebSocket
-- **Inventory management** – Track stock, pricing, categories, and total stock value for products (beer, wine, spirits, soda, etc.)
+- **Point of Sale** – QR login, live device status, last scanned product and logout. Basket and checkout are still in development.
+- **Inventory API** – Track stock, pricing, categories, and total stock value for products (beer, wine, spirits, soda, etc.)
 - **Authentication** – Email/password login with JWT, QR code-based login for POS devices, device activation flow
-- **User management** – Role-based access control (User, Admin, Sudo Admin), user avatars, balance tracking
+- **User management API** – Role-based access control (User, Admin, Sudo Admin), user avatars, balance tracking
 - **Multi-currency support** – Per-user currency selection with live exchange rates (default: DKK)
 
 - **And more to come**
@@ -16,7 +16,7 @@ A full-stack Point of Sale and inventory management system built on the MFAN sta
 
 | Layer     | Technology                          |
 |-----------|-------------------------------------|
-| Frontend  | Angular 21, TypeScript, Tailwind CSS |
+| Frontend  | React 19, TypeScript, Tailwind CSS |
 | Backend   | Fastify 5, Node.js 22, TypeScript   |
 | Database  | MongoDB 7 (Replica Set)             |
 | ORM       | Typegoose                           |
@@ -33,30 +33,49 @@ A full-stack Point of Sale and inventory management system built on the MFAN sta
 ### Run the app
 
 ```bash
-git clone https://github.com/jbmadvig/hundebassinet.git
-cd hundebassinet
+git clone https://github.com/JBMadvig/point-of-sale-system.git
+cd point-of-sale-system
+cp .env.example .env
+openssl rand -hex 32
+```
+
+Paste the generated value into `JWT_SECRET` in `.env`. Keep `SERVER_PORT=9001` for the supplied client proxies.
+
+On a new local database, set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` (at least eight characters) to bootstrap the first sudo admin. Leave these fields empty for existing databases. Start the stack with
+
+```bash
 docker compose up --build
 ```
 
-Once running, the services are available at:
+After the first successful login, clear both seed values and recreate the server container. Existing accounts are not modified. If you used the old default admin, change its password. Changing the signing secret invalidates previous login cookies.
+
+The local services use these addresses.
 
 | Service          | URL                                           |
 |------------------|-----------------------------------------------|
-| Angular frontend | http://localhost:4200                         |
+| React frontend   | https://localhost:4200                         |
 | Fastify API      | http://localhost:9001                         |
 | MongoDB          | `mongodb://localhost:27017?directConnection=true` |
 
-## Environment
+### Check the login and scan flow
 
-A `.env` file is included with default values for local development:
+Use two separate browser profiles or devices. The Vite development server uses a local HTTPS certificate. Allow camera access on both devices.
 
-```env
-SERVER_PORT=9001
-MONGODB_URL=mongodb://mongodb:27017/mfan?replicaSet=rs0
-JWT_SECRET=change-this-in-production
+1. Open `/device` on the terminal and activate it with a sudo admin account.
+2. Open `/unit/login` on the phone and sign in. Use the development machine's LAN address instead of localhost on a physical phone.
+3. Scan the phone's QR code on the terminal. The phone should display the connected terminal's name.
+4. Scan a product from the phone and check the last scan on the terminal. Log out on the terminal to return to the QR login screen.
+
+Status tracks live connections on a single API instance. The inventory UI is a placeholder. When a QR code or barcode is new, the scanner closes and the terminal offers a form with the code already filled in. Any signed-in user can create a product with a new code. Only admins and sudo admins can create products without a code or open the inventory list.
+
+### Run checks locally
+
+Use Node 22 and a running local MongoDB 7. The server tests use a unique temporary database and drop only that database afterward. To use a different local test instance, set `TEST_MONGODB_URL`. The test suite supplies its own exchange rates.
+
+```bash
+(cd client && npm ci && npm run build && npm run lint)
+(cd server && npm ci && npm test && npm run lint)
 ```
-
-Change `JWT_SECRET` before deploying to any non-local environment.
 
 ## Connecting to MongoDB with a UI tool
 
@@ -73,13 +92,12 @@ The database runs as a single-node Replica Set to support Change Streams and Tra
 ## Project Structure
 
 ```
-hundebassinet/
-├── client/               # Angular frontend
+point-of-sale-system/
+├── client/               # React frontend
 │   └── src/
-│       ├── app/
-│       │   ├── pages/    # Route components (POS, inventory, users, login, ...)
-│       │   └── shared/   # Services, guards, interceptors, UI components
-│       └── environments/
+│       ├── pages/        # Phone and terminal screens
+│       ├── providers/    # Authentication, device and socket state
+│       └── shared/       # Components and types
 ├── server/               # Fastify API
 │   └── src/
 │       ├── routes/       # API endpoints (auth, users, items, currency, health)
@@ -87,7 +105,7 @@ hundebassinet/
 │       └── services/     # WebSocket, currency exchange
 ├── docker-compose.yml
 ├── docker-entrypoint.sh  # MongoDB replica set initialization
-└── .env
+└── .env.example
 ```
 
 ## Cleanup

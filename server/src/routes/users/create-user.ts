@@ -1,4 +1,4 @@
-import { convertFromDKK, convertToDKK } from '@services/currency.service';
+import { convertToDKK } from '@services/currency.service';
 import { Type } from '@sinclair/typebox';
 import { FastifyPluginCallback, FastifySchema } from 'fastify';
 import { MongoServerError } from 'mongodb';
@@ -8,6 +8,7 @@ import { FastifyRequestTypebox } from '@lib/fastify-types';
 import { ConflictError, ForbiddenError, InternalServerError } from '@lib/http-errors';
 import { UserModel, UserRoles } from '@lib/mongodb/models/user.model';
 import { userPublicSchema, userRolesEnum } from '@lib/schemas/user.schema';
+import { userResponse } from '@lib/user-response';
 
 export default <FastifyPluginCallback>function (app, _opts, done) {
     const schema = {
@@ -39,7 +40,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
             const requestorRole = req.user.role as UserRoles;
 
             // Admins can only assign 'user' or 'admin' roles
-            if (requestorRole === UserRoles.ADMIN && role === UserRoles.SUDO_ADMIN) {
+            if (requestorRole === UserRoles.ADMIN && role === 'sudo-admin') {
                 throw new ForbiddenError('Admins cannot assign the sudo-admin role');
             }
 
@@ -72,15 +73,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
                 throw new InternalServerError();
             }
 
-            const { password: _, ...userResponse } = newUser.toObject();
-
-            // Convert balance back from DKK to the provided currency before sending the response
-            await reply.status(201).send({
-                user: {
-                    ...userResponse,
-                    balance: convertFromDKK(userResponse.balance, currency),
-                },
-            });
+            await reply.status(201).send({ user: userResponse(newUser) });
         },
     });
 

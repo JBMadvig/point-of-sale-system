@@ -23,10 +23,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const logoutMut = useMutation({
-    mutationFn: authApi.logout,
-    onSettled: () => {
+    mutationFn: (pos: boolean) => pos ? authApi.posLogout() : authApi.logout(),
+    onSuccess: () => {
       qc.setQueryData(ME_KEY, null);
-      qc.clear(); // drop any cached protected data
+      qc.removeQueries({ queryKey: ['pos-session'] });
+      qc.removeQueries({ queryKey: ['login-qr'] });
+      qc.removeQueries({ queryKey: ['last-scanned-item'] });
     },
   });
 
@@ -34,7 +36,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user: (meQuery.data as User | undefined) ?? null,
     isLoading: meQuery.isLoading,
     login: async (email, password) => { await loginMut.mutateAsync({ email, password }); },
-    logout: async () => { await logoutMut.mutateAsync(); },
+    qrLogin: async (token) => {
+      const { user } = await authApi.qrLogin(token);
+      qc.setQueryData(ME_KEY, user);
+    },
+    logout: async (pos = false) => { await logoutMut.mutateAsync(pos); },
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -5,6 +5,7 @@ import { UnauthorizedError } from './http-errors';
 import { UserDocument } from './mongodb/models/user.model';
 
 export interface JWTPayload {
+    exp: number;
     userId: string;
     email: string;
     role: string;
@@ -70,6 +71,4 @@ export async function generateTokens(reply: FastifyReply, user: UserDocument) {
 
     // Set as HttpOnly cookies
     setAuthCookies(reply, accessToken, refreshToken);
-
-    return { accessToken, refreshToken };
 }

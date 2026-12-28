@@ -1,3 +1,4 @@
+import { disconnectDevice } from '@services/websocket.service';
 import { FastifyPluginCallback, FastifySchema } from 'fastify';
 
 import { requireRole } from '@lib/auth-hooks';
@@ -20,13 +21,15 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
         method: 'POST',
         schema,
         // Must present a valid device cookie AND be logged in as sudo-admin
-        preHandler: [deviceTokenHook, requireRole([UserRoles.SUDO_ADMIN])],
+        preHandler: [ deviceTokenHook, requireRole([ UserRoles.SUDO_ADMIN ]) ],
         handler: async (
             req: FastifyRequestTypebox<typeof schema>,
             reply: FastifyReplyTypebox<typeof schema>,
         ) => {
             // deviceTokenHook guarantees req.device exists
             await DeviceTokenModel.deleteOne({ _id: req.device!._id });
+
+            disconnectDevice(req.device!._id.toString());
 
             // Wipe the device cookie and the current user's auth cookies
             clearDeviceCookie(reply);

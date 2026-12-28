@@ -18,55 +18,52 @@ const ScannerComponent = ({
     qrCodeSuccessCallback,
 }: ScannerComponentProps) => {
     const divRef = useRef<HTMLDivElement>(null);
-    const scannerRef = useRef<Html5Qrcode | null>(null);
+    const cleanup = useRef(Promise.resolve());
     const successRef = useRef(qrCodeSuccessCallback);
     const lastScanAt = useRef<number>(0);
-    const [loading, setLoading] = useState(true);
+    const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
     useEffect(() => {
         successRef.current = qrCodeSuccessCallback;
     });
 
     useEffect(() => {
-        if (!divRef.current) return;
-
         let active = true;
-        const scanner = new Html5Qrcode(divRef.current.id);
-        scannerRef.current = scanner;
-
-        scanner
-            .start(
+        // A previous camera session can still be releasing the same DOM element.
+        const started = cleanup.current.then(async () => {
+            if (!active || !divRef.current) return;
+            const scanner = new Html5Qrcode(divRef.current.id);
+            await scanner.start(
                 { facingMode: 'environment' },
                 { fps, qrbox },
                 (...args) => {
                     const now = Date.now();
-                    if (now - lastScanAt.current < scanCooldownMs) return;
+                    if (!active || now - lastScanAt.current < scanCooldownMs) return;
                     lastScanAt.current = now;
                     successRef.current(...args);
                 },
                 () => {},
-            )
-            .then(() => {
-                if (!active) {
-                    try { scanner.stop(); } catch { /* noop */ }
-                    try { scanner.clear(); } catch { /* noop */ }
-                } else {
-                    setLoading(false);
-                }
-            })
-            .catch((err) => console.error('Scanner start failed:', err));
+            );
+            if (active) setStatus('ready');
+            return scanner;
+        }).catch(() => {
+            if (active) setStatus('error');
+        });
 
         return () => {
             active = false;
-            try { scanner.stop(); } catch { /* noop */ }
-            try { scanner.clear(); } catch { /* noop */ }
-            scannerRef.current = null;
+            cleanup.current = started.then(async (scanner) => {
+                if (!scanner) return;
+                await scanner.stop();
+                scanner.clear();
+            }).catch((error) => console.error('Scanner cleanup failed', error));
         };
     }, [fps, qrbox, scanCooldownMs]);
 
     return (
         <div className='relative w-full h-full'>
-            {loading && (
+            {status === 'error' && <p role='alert'>Camera unavailable. Check camera permissions and try again.</p>}
+            {status === 'loading' && (
                 <div className='absolute inset-0 flex items-center justify-center rounded-xl bg-dominant'>
                     <div className='h-8 w-8 animate-spin rounded-full border-4 border-border border-t-accent' />
                 </div>

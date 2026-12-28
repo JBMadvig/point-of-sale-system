@@ -10,6 +10,9 @@ export class QrToken extends TimeStamps {
     @prop({ type: () => mongoose.Types.ObjectId, required: true, ref: 'User' })
     public userId: mongoose.Types.ObjectId;
 
+    @prop({ type: () => Number, required: true })
+    public tokenVersion: number;
+
     @prop({ type: () => Boolean, required: true, default: false })
     public used: boolean;
 

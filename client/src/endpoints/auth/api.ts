@@ -33,9 +33,16 @@ export const authApi = {
 
 	/* Check is current user is signed in to the POS system */
 	getPosStatus: () =>
-		api<{ loggedIn: boolean; userId?: string; deviceName?: string }>('/api/auth/pos-status', {
+		api<{ loggedIn: boolean; userId?: string; deviceName?: string }>('/api/auth/pos-status'),
+
+	qrLogin: (qrToken: string) =>
+		api<{ user: User }>('/api/auth/qr-login', {
+			method: 'POST',
+			json: { qrToken },
 			skipAuthRetry: true,
 		}),
+
+	posLogout: () => api<void>('/api/auth/pos-logout', { method: 'POST' }),
 
 	/**** DEVICE API'S  ****/
 

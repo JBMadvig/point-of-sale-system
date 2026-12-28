@@ -5,6 +5,7 @@ import { UnauthorizedError } from '@lib/http-errors';
 import { generateTokens } from '@lib/jwt-helper';
 import { UserModel } from '@lib/mongodb/models/user.model';
 import { authResponseSchema, loginRequestSchema } from '@lib/schemas/user.schema';
+import { userResponse } from '@lib/user-response';
 
 export default <FastifyPluginCallback>function (app, _opts, done) {
     const schema = {
@@ -40,12 +41,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
             // Generate tokens (sets HttpOnly cookies automatically)
             await generateTokens(reply, user);
 
-            // Return user without password
-            const { password: _, ...userResponse } = user.toObject();
-
-            await reply.send({
-                user: userResponse,
-            });
+            await reply.send({ user: userResponse(user) });
         },
     });
 

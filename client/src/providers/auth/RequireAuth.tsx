@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../hooks/useAuth';
+import { deviceRoutes, unitRoutes } from '../../shared/types/routes';
 import type { User } from '../../shared/types/auth';
 
 type Role = User['role'];
@@ -17,7 +18,7 @@ export function RequireAuth({ allowedRoles }: Props) {
 	if (!user)
 		return (
 			<Navigate
-				to='/unit/login'
+				to={loc.pathname.startsWith(deviceRoutes.root) ? deviceRoutes.login : unitRoutes.login}
 				replace
 				state={{ from: loc }}
 			/>
@@ -26,7 +27,7 @@ export function RequireAuth({ allowedRoles }: Props) {
 	if (allowedRoles && !allowedRoles.includes(user.role)) {
 		return (
 			<Navigate
-				to='/device/pos-login'
+				to={deviceRoutes.pos}
 				replace
 			/>
 		);

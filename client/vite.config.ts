@@ -16,9 +16,9 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
       },
-      "/ws": {
+      "/api/auth/ws": {
         target: "http://server:9001",
-        changeOrigin: true,
+        changeOrigin: false,
         ws: true,
       },
     },

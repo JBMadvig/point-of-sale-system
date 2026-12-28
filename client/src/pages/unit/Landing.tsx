@@ -1,6 +1,6 @@
-import { Button } from '@base-ui/react/button';
+import { Button } from '../../shared/components/Button';
 import { useAuth } from '../../hooks/useAuth';
-import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { authApi } from '../../endpoints/auth/api';
 import QRCode from 'qrcode';
 import { Navigate } from 'react-router';
@@ -11,93 +11,56 @@ import LandingScanner from './components/LandingScanner';
 import { unitRoutes } from '../../shared/types/routes';
 
 function LandingMain() {
-    const [qrCodeUrl, setQrCodeUrl] = useState<string>('');
-    const [userIsLoggedIn, setUserIsLoggedIn] = useState(false);
-    const [loggedInDeviceName, setLoggedInDeviceName] = useState<string | undefined>();
-
-    const qrToken = useRef<string>('');
-    const refreshInterval = useRef<ReturnType<typeof setInterval> | null>(null);
     const { openPanel } = useSlidingPanel();
     const { user } = useAuth();
-
-    useEffect(() => {
-        const generateQRcode = async () => {
-            try {
-                const newQrToken = await authApi.requestQRtoken();
-                qrToken.current = newQrToken.qrToken;
-                try {
-                    const qrCodeDataUrl = await QRCode.toDataURL(newQrToken.qrToken, {
-                        width: 250,
-                        margin: 2,
-                    });
-                    setQrCodeUrl(qrCodeDataUrl);
-                } catch (error) {
-                    console.log('Failed to generate QR code from Token:', error);
-                }
-            } catch (error) {
-                console.log('Failed to generate QR code:', error);
-            }
-        };
-
-        generateQRcode();
-        refreshInterval.current = setInterval(generateQRcode, 9 * 60 * 1000);
-
-        return () => {
-            if (refreshInterval.current) clearInterval(refreshInterval.current);
-        };
-    }, []);
-
-    useEffect(() => {
-        async function checkLoginStatus() {
-            try {
-                const status = await authApi.getPosStatus();
-                if (user?._id === status.userId && status.loggedIn) {
-                    setUserIsLoggedIn(true);
-                    setLoggedInDeviceName(status.deviceName);
-                } else {
-                    setUserIsLoggedIn(false);
-                    setLoggedInDeviceName(undefined);
-                }
-            } catch (error) {
-                console.log('Failed to check POS login status:', error);
-            }
-        }
-        checkLoginStatus();
-    }, [user]);
+    const { data: status, isError: statusError, refetch: retryStatus } = useQuery({
+        queryKey: ['pos-session', user?._id],
+        queryFn: authApi.getPosStatus,
+        staleTime: 0,
+    });
+    const { data: qrCodeUrl, isError, refetch } = useQuery({
+        queryKey: ['login-qr', user?._id],
+        queryFn: async () => {
+            const { qrToken } = await authApi.requestQRtoken();
+            return QRCode.toDataURL(qrToken, { width: 250, margin: 2 });
+        },
+        enabled: status?.loggedIn === false,
+        refetchInterval: 9 * 60 * 1000,
+        refetchOnWindowFocus: true,
+        gcTime: 0,
+        staleTime: 0,
+    });
 
     return (
         <div className='h-dvh w-full relative flex flex-col items-center justify-center gap-4'>
-            <h1 className='text-4xl'>Scan to login</h1>
-            <p>Scan the QR code to login on an activated device.</p>
-            {userIsLoggedIn && (
-                <p className='text-green-500'>
-                    You are logged in{loggedInDeviceName ? ` on ${loggedInDeviceName}` : ' on a device'}!
-                </p>
-            )}
-            {qrCodeUrl ? (
-                <img
-                    className='rounded-xl'
-                    src={qrCodeUrl}
-                    alt='Login QR Code'
-                    width='250'
-                    height='250'
-                />
+            {statusError && <Button onClick={() => retryStatus()}>Retry device status</Button>}
+            {status?.loggedIn ? (
+                <p className='text-green-500'>You are logged in on {status.deviceName || 'a device'}!</p>
             ) : (
-                <div className='w-62.5 h-62.5 bg-gray-500 animate-puls rounded-lg '></div>
+                <>
+                    <h1 className='text-4xl'>Scan to login</h1>
+                    <p>Scan the QR code to login on an activated device.</p>
+                    {isError ? (
+                        <Button onClick={() => refetch()}>Retry QR code</Button>
+                    ) : qrCodeUrl && (
+                        <img className='rounded-xl' src={qrCodeUrl} alt='Login QR Code' width='250' height='250' />
+                    )}
+                </>
             )}
-            <Button
-                className='flex cursor-pointer items-center justify-center h-10 px-3.5 m-0 outline-0 border border-border rounded-md bg-accent font-inherit text-base font-normal leading-6 text-text select-none hover:data-disabled:bg-dominant hover:bg-support active:data-disabled:bg-dominant active:bg-support focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-1 data-disabled:text-text-muted transition-all'
-                onClick={() => openPanel(<LandingScanner />)}
-            >
+            <Button disabled={!status?.loggedIn} onClick={() => openPanel(<LandingScanner />)}>
                 Open barcode scanner
             </Button>
 
             {/* Settings button in upper right corner */}
             <Button
-                className='absolute p-4 top-4 right-4 cursor-pointer hover:animate-spin'
+                variant='ghost'
+                size='icon'
+                aria-label='Settings'
+                className='group absolute top-4 right-4'
                 onClick={() => openPanel(<LandingSettings />)}
             >
                 <svg
+                    className='motion-safe:group-hover:animate-spin'
                     xmlns='http://www.w3.org/2000/svg'
                     width='24'
                     height='24'
