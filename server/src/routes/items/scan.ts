@@ -13,7 +13,7 @@ import { CollectionItemSchema } from '@lib/schemas/item.schema';
 export default <FastifyPluginCallback>function (app, _opts, done) {
     const schema = {
         body: Type.Object({
-            barcode: Type.String(),
+            barcode: Type.String({ pattern: '\\S' }),
             targetUserId: Type.String(),
         }),
         response: {
@@ -34,7 +34,8 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
             req: FastifyRequestTypebox<typeof schema>,
             reply: FastifyReplyTypebox<typeof schema>,
         ) => {
-            const { barcode, targetUserId } = req.body;
+            const { targetUserId } = req.body;
+            const barcode = req.body.barcode.trim();
 
             const item = await ItemModel.findOne({ barcode });
             const itemExists = !!item;

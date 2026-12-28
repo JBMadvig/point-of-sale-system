@@ -64,7 +64,10 @@ test('a configured seed account is not recreated in a populated database', async
 
 test('inventory rejects invalid purchases and serializes items with and without barcodes', async () => {
     const path = 'items/create-item';
-    await request(path, phoneSession, item, 403);
+    await request(path, null, { ...item, barcode: 'XYZ' }, 401);
+    for (const barcode of [undefined, null, '', '   ']) {
+        await request(path, phoneSession, { ...item, barcode }, 403);
+    }
     for (const amount of [0, -1]) await request(path, adminSession, { ...item, amount }, 400);
     await request(path, adminSession, { ...item, currency: 'XYZ' }, 400);
     assert.equal(await ItemModel.countDocuments(), 0);
@@ -81,6 +84,22 @@ test('inventory rejects invalid purchases and serializes items with and without 
         assert.equal(result.items.filter(row => row.barcode === null).length, 2);
         assert.ok(result.items.every(row => row.company === 'Test' && row.averagePrice === 12));
     }
+});
+
+test('regular users can create a new code once without getting inventory access', async () => {
+    const path = '/api/items/create-item';
+    const create = barcode => app.inject({
+        method: 'POST', url: path, headers: { cookie: phoneSession }, payload: { ...item, barcode },
+    });
+    const responses = await Promise.all([create(' 00123 '), create('00123')]);
+    assert.deepEqual(responses.map(r => r.statusCode).sort(), [200, 409]);
+    await request('items/create-item', phoneSession, { ...item, barcode: '00123', amount: 5 }, 409);
+    const entries = await ItemModel.find({ barcode: '00123' });
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].currentStock, item.amount);
+    await request('items/get-items-inventory', phoneSession, {
+        page: 1, entriesPrPage: 10, sortBy: 'name', sortDirection: 'ascending',
+    }, 403);
 });
 
 test('balances agree across login, profile, refresh and admin views including rate outages', async t => {
@@ -125,7 +144,11 @@ test('only an activated POS can receive scans and status follows its connection'
     const status = async cookie => (await request('auth/pos-status', cookie)).json();
     assert.deepEqual(await status(phoneSession), { loggedIn: true, userId, deviceName: 'Counter' });
     assert.deepEqual(await status(adminSession), { loggedIn: false });
-    await request('items/create-item', adminSession, { ...item, barcode: 'XYZ' });
+    const unknown = once(pos, 'message', { signal: AbortSignal.timeout(3000) });
+    await request('items/scan', phoneSession, { barcode: ' XYZ ', targetUserId: userId });
+    assert.deepEqual(JSON.parse((await unknown)[0]), { type: 'new-item-scanned', barcode: 'XYZ' });
+    const created = await request('items/create-item', posCookie, { ...item, barcode: 'XYZ' });
+    assert.equal(created.json().itemAdded.barcode, 'XYZ');
     const scanned = once(pos, 'message', { signal: AbortSignal.timeout(3000) });
     await request('items/scan', phoneSession, { barcode: 'XYZ', targetUserId: userId });
     const message = JSON.parse((await scanned)[0]);

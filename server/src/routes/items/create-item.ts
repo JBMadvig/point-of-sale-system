@@ -3,9 +3,9 @@ import { Type } from '@sinclair/typebox';
 import { FastifyPluginCallback, FastifySchema } from 'fastify';
 import { MongoServerError } from 'mongodb';
 
-import { requireRole } from '@lib/auth-hooks';
+import { authenticateHook } from '@lib/auth-hooks';
 import { FastifyReplyTypebox, FastifyRequestTypebox } from '@lib/fastify-types';
-import { ConflictError, InternalServerError } from '@lib/http-errors';
+import { ConflictError, ForbiddenError, InternalServerError } from '@lib/http-errors';
 import { ItemModel } from '@lib/mongodb/models/item.model';
 import {
     CollectionItemSchema,
@@ -15,12 +15,12 @@ import {
 export default <FastifyPluginCallback>function (app, _opts, done) {
     const schema = {
         body: Type.Object({
-            name: Type.String(),
-            company: Type.String(),
+            name: Type.String({ pattern: '\\S' }),
+            company: Type.String({ pattern: '\\S' }),
             primaryCategory: PrimaryItemUnionCategories,
             secondaryCategory: Type.String(),
-            abv: Type.Number(),
-            volume: Type.Number(),
+            abv: Type.Number({ minimum: 0, maximum: 100 }),
+            volume: Type.Number({ minimum: 0 }),
             price: Type.Number({ minimum: 0 }),
             currency: Type.String(),
             amount: Type.Number({ exclusiveMinimum: 0 }),
@@ -37,7 +37,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
         url: '/create-item',
         method: 'POST',
         schema,
-        preHandler: [ requireRole([ 'admin', 'sudo-admin' ]) ],
+        preHandler: [ authenticateHook ],
         handler: async (
             req: FastifyRequestTypebox<typeof schema>,
             reply: FastifyReplyTypebox<typeof schema>,
@@ -54,6 +54,11 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
                 currency,
                 barcode,
             } = req.body;
+
+            const code = barcode?.trim();
+            if (!code && req.user.role !== 'admin' && req.user.role !== 'sudo-admin') {
+                throw new ForbiddenError('A product code is required to create an item');
+            }
 
             const convertedPrice = convertToDKK(price, currency);
 
@@ -77,7 +82,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
                 averagePrice,
                 currentStock: amount,
                 totalStockValue,
-                barcode: barcode?.trim() || undefined,
+                barcode: code || undefined,
             });
 
             try {

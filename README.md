@@ -66,7 +66,7 @@ Use two separate browser profiles or devices. The Vite development server uses a
 3. Scan the phone's QR code on the terminal. The phone should display the connected terminal's name.
 4. Scan a product from the phone and check the last scan on the terminal. Log out on the terminal to return to the QR login screen.
 
-Status tracks live connections on a single API instance. The inventory UI is a placeholder. Creating products through the API requires an admin or sudo admin.
+Status tracks live connections on a single API instance. The inventory UI is a placeholder. When a QR code or barcode is new, the scanner closes and the terminal offers a form with the code already filled in. Any signed-in user can create a product with a new code. Only admins and sudo admins can create products without a code or open the inventory list.
 
 ### Run checks locally
 
