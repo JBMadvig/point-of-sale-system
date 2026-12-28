@@ -1,6 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { useToast } from '../../../hooks/useToast';
 import { api, ApiError } from '../../../lib/api';
+import { Button } from '../../../shared/components/Button';
 import { FormInput, FormSelect } from '../../../shared/components/FormField';
 
 type ItemFields = {
@@ -66,11 +67,13 @@ export default function CreateScannedItem({ barcode, currency, onClose }: Props)
                 <FormInput label={`Total paid (${currency})`} type='number' min='0' step='0.01' required {...register('price', { valueAsNumber: true })} />
             </fieldset>
             {errors.root && <p role='alert' className='mt-4 text-danger'>{errors.root.message}</p>}
-            <div className='mt-5 flex justify-end gap-3'>
-                <button type='button' className='cursor-pointer px-4' disabled={isSubmitting} onClick={onClose}>Cancel</button>
-                <button type='submit' disabled={isSubmitting} className='h-11 cursor-pointer rounded-md bg-accent px-5 font-semibold text-accent-text hover:bg-accent-hover'>
+            <div className='mt-5 flex flex-wrap justify-end gap-3'>
+                <Button variant='secondary' disabled={isSubmitting} onClick={onClose}>
+                    Cancel
+                </Button>
+                <Button type='submit' disabled={isSubmitting}>
                     {isSubmitting ? 'Saving…' : 'Create item'}
-                </button>
+                </Button>
             </div>
         </form>
     );

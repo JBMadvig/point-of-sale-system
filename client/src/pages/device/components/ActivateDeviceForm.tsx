@@ -1,4 +1,4 @@
-import { Button } from '@base-ui/react/button';
+import { Button } from '../../../shared/components/Button';
 import { Fieldset } from '@base-ui/react/fieldset';
 import { Form } from '@base-ui/react/form';
 
@@ -39,8 +39,10 @@ export default function ActivateDeviceForm() {
                 <Fieldset.Legend className='border-b border-border pb-3 text-lg font-bold text-text'>
                     <div className='text-lg flex flex-row gap-2 items-center font-bold text-text'>
                         <span>Activate Device</span>
-                        <button
-                            type='button'
+                        <Button
+                            variant='ghost'
+                            size='icon'
+                            aria-label='Device activation information'
                             onClick={() => openPanel(<ActivateDeviceFormInfoPanel />)}
                         >
                             <svg
@@ -53,7 +55,7 @@ export default function ActivateDeviceForm() {
                                 <path d='M11 11h2v6h-2zm0-4h2v2h-2z'></path>
                                 <path d='M12 22c5.51 0 10-4.49 10-10S17.51 2 12 2 2 6.49 2 12s4.49 10 10 10m0-18c4.41 0 8 3.59 8 8s-3.59 8-8 8-8-3.59-8-8 3.59-8 8-8'></path>
                             </svg>
-                        </button>
+                        </Button>
                     </div>
                 </Fieldset.Legend>
 
@@ -76,11 +78,7 @@ export default function ActivateDeviceForm() {
                     {...register('deviceName', { required: 'Device name is required' })}
                 />
                 {errors.root && <p role='alert'>{errors.root.message}</p>}
-                <Button
-                    disabled={isSubmitting}
-                    type='submit'
-                    className='flex cursor-pointer items-center justify-center h-10 px-3.5 m-0 outline-0 border border-border rounded-md bg-dominant font-inherit text-base font-normal leading-6 text-text select-none hover:data-disabled:bg-dominant hover:bg-support active:data-disabled:bg-dominant active:bg-support focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-1 data-disabled:text-text-muted'
-                >
+                <Button type='submit' disabled={isSubmitting}>
                     Activate device
                 </Button>
             </Fieldset.Root>

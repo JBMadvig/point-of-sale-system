@@ -2,6 +2,7 @@ import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../hooks/useToast';
 import { useWebSocket } from '../../../hooks/useWebSocket';
+import { Button } from '../../../shared/components/Button';
 import type { WSMessage } from '../../../shared/types/websocket';
 import CreateScannedItem from './CreateScannedItem';
 
@@ -31,9 +32,14 @@ export default function PointOfSale() {
                     )}
                 />
             )}
-            <button type='button' onClick={() => logout(true).catch(() =>
-                toast.add({ title: 'Unable to log out. Please retry.', type: 'error' })
-            )}>Log out</button>
+            <Button
+                variant='secondary'
+                onClick={() => logout(true).catch(() =>
+                    toast.add({ title: 'Unable to log out. Please retry.', type: 'error' })
+                )}
+            >
+                Log out
+            </Button>
         </main>
     );
 }

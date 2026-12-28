@@ -1,4 +1,4 @@
-import { Button } from '@base-ui/react/button';
+import { Button } from '../../shared/components/Button';
 import { useAuth } from '../../hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { authApi } from '../../endpoints/auth/api';
@@ -47,20 +47,20 @@ function LandingMain() {
                     )}
                 </>
             )}
-            <Button
-                disabled={!status?.loggedIn}
-                className='flex cursor-pointer items-center justify-center h-10 px-3.5 m-0 outline-0 border border-border rounded-md bg-accent font-inherit text-base font-normal leading-6 text-text select-none hover:data-disabled:bg-dominant hover:bg-support active:data-disabled:bg-dominant active:bg-support focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-1 data-disabled:text-text-muted transition-all'
-                onClick={() => openPanel(<LandingScanner />)}
-            >
+            <Button disabled={!status?.loggedIn} onClick={() => openPanel(<LandingScanner />)}>
                 Open barcode scanner
             </Button>
 
             {/* Settings button in upper right corner */}
             <Button
-                className='absolute p-4 top-4 right-4 cursor-pointer hover:animate-spin'
+                variant='ghost'
+                size='icon'
+                aria-label='Settings'
+                className='group absolute top-4 right-4'
                 onClick={() => openPanel(<LandingSettings />)}
             >
                 <svg
+                    className='motion-safe:group-hover:animate-spin'
                     xmlns='http://www.w3.org/2000/svg'
                     width='24'
                     height='24'

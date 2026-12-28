@@ -1,3 +1,4 @@
+import { Button } from './Button';
 import { useTheme } from '../../hooks/useTheme';
 import type { Theme } from '../../providers/theme/ThemeContext';
 import type { ReactNode } from 'react';
@@ -78,14 +79,16 @@ export function ThemeButton({
     const isActive = current === theme;
 
     return (
-        <button
+        <Button
+            size={text ? 'compact' : 'icon'}
+            variant={isActive ? 'primary' : 'secondary'}
             onClick={() => setTheme(theme)}
             aria-pressed={isActive}
             title={`${theme.charAt(0).toUpperCase() + theme.slice(1)} theme`}
-            className={`flex justify-items items-center cursor-pointer ${textOrientation === 'left' ? 'flex-row-reverse' : 'flex-row'} ${isActive ? 'bg-support text-text' : ''}`}
+            className={textOrientation === 'left' ? 'flex-row-reverse' : undefined}
         >
             <Icon />
-            {text && <span className='mx-2'>{text.charAt(0).toUpperCase() + text.slice(1)}</span>}
-        </button>
+            {text && <span>{text.charAt(0).toUpperCase() + text.slice(1)}</span>}
+        </Button>
     );
 }

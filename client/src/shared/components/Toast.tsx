@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { Toast } from '@base-ui/react/toast';
+import { Button } from './Button';
 
 export function ToastProvider({
     children,
@@ -68,25 +69,11 @@ function ToastItem({ toast }: { toast: ToastData }) {
                     {toast.description && (
                         <Toast.Description className='text-text-muted text-sm mt-0.5 leading-snug' />
                     )}
-                    <Toast.Action
-                        className={[
-                            'mt-2 inline-flex items-center rounded-lg px-3 py-1.5',
-                            'bg-accent text-accent-text text-xs font-medium',
-                            'hover:bg-accent-hover transition-colors cursor-pointer',
-                        ]
-                            .filter(Boolean)
-                            .join(' ')}
-                    />
+                    <Toast.Action render={<Button size='compact' className='mt-2' />} />
                 </div>
 
                 <Toast.Close
-                    className={[
-                        'shrink-0 p-0.5 rounded-md',
-                        'text-text-muted hover:text-text',
-                        'transition-colors cursor-pointer',
-                    ]
-                        .filter(Boolean)
-                        .join(' ')}
+                    render={<Button variant='ghost' size='icon' />}
                     aria-label='Dismiss notification'
                 >
                     <CloseIcon />
