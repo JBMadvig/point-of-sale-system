@@ -47,6 +47,10 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
                 throw new NotFoundError('User not found');
             }
 
+            if (user.tokenVersion !== qrToken.tokenVersion) {
+                throw new UnauthorizedError('QR code invalidated');
+            }
+
             // Generate tokens (sets HttpOnly cookies automatically)
             await generateTokens(reply, user);
 

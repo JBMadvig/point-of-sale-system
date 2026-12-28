@@ -23,7 +23,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
             reply: FastifyReplyTypebox<typeof schema>,
         ) => {
             // Verify refresh token
-            const payload = await verifyRefreshToken(req);
+            const payload = verifyRefreshToken(req);
 
             // Find user
             const user = await UserModel.findById(payload.userId);

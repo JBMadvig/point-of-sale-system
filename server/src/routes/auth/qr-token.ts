@@ -28,6 +28,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
             await QrTokenModel.create({
                 token,
                 userId: req.user.userId,
+                tokenVersion: req.user.tokenVersion,
                 used: false,
                 expiresAt,
             });

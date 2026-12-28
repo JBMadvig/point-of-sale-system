@@ -22,7 +22,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
         method: 'PATCH',
         schema,
         // Must present a valid device cookie AND be logged in as sudo-admin
-        preHandler: [deviceTokenHook, requireRole([UserRoles.SUDO_ADMIN])],
+        preHandler: [ deviceTokenHook, requireRole([ UserRoles.SUDO_ADMIN ]) ],
         handler: async (
             req: FastifyRequestTypebox<typeof schema>,
             reply: FastifyReplyTypebox<typeof schema>,

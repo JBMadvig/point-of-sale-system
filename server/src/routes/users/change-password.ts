@@ -20,8 +20,6 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
         response: {
             200: Type.Object({
                 success: Type.Boolean(),
-                accessToken: Type.Optional(Type.String()),
-                refreshToken: Type.Optional(Type.String()),
             }),
         },
     } satisfies FastifySchema;
@@ -80,21 +78,11 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
 
             await targetUser.save();
 
-            // If self-edit, return new tokens so the user stays logged in
-            let accessToken: string | undefined;
-            let refreshToken: string | undefined;
-
             if (isSelf) {
-                const tokens = await generateTokens(reply, targetUser);
-                accessToken = tokens.accessToken;
-                refreshToken = tokens.refreshToken;
+                await generateTokens(reply, targetUser);
             }
 
-            await reply.send({
-                success: true,
-                ...(accessToken && { accessToken }),
-                ...(refreshToken && { refreshToken }),
-            });
+            await reply.send({ success: true });
         },
     });
 

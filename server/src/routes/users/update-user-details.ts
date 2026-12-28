@@ -3,7 +3,7 @@ import { Type } from '@sinclair/typebox';
 import { FastifyPluginCallback, FastifySchema } from 'fastify';
 import { MongoServerError } from 'mongodb';
 
-import { authenticateHook } from '@lib/auth-hooks';
+import { authenticateHook, ensureAnotherSudoAdmin } from '@lib/auth-hooks';
 import { FastifyRequestTypebox, ObjectIdStringType } from '@lib/fastify-types';
 import { BadRequestError, ConflictError, ForbiddenError, InternalServerError, NotFoundError } from '@lib/http-errors';
 import { generateTokens } from '@lib/jwt-helper';
@@ -26,8 +26,6 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
         response: {
             200: Type.Object({
                 user: userPublicSchema,
-                accessToken: Type.Optional(Type.String()),
-                refreshToken: Type.Optional(Type.String()),
             }),
         },
     } satisfies FastifySchema;
@@ -128,16 +126,18 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
                         throw new ForbiddenError('Admins cannot assign the sudo-admin role');
                     }
                 }
-                // sudo-admin can change any user to any role (no additional checks)
 
                 if (newRole !== targetUser.role) {
+                    if (targetUser.role === UserRoles.SUDO_ADMIN) {
+                        await ensureAnotherSudoAdmin(targetUserId);
+                    }
                     roleChanged = true;
                 }
                 targetUser.role = newRole;
             }
 
-            // Token invalidation: if another user's email or role changed, increment their tokenVersion
-            if (!isSelf && (emailChanged || roleChanged)) {
+            // Also revoke other sessions when editing your own account.
+            if (emailChanged || roleChanged) {
                 targetUser.tokenVersion = (targetUser.tokenVersion ?? 0) + 1;
             }
 
@@ -157,21 +157,11 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
                 throw new InternalServerError();
             }
 
-            // Token refresh for self: if the requesting user changed their own email or role
-            let accessToken: string | undefined;
-            let refreshToken: string | undefined;
-
             if (isSelf && (emailChanged || roleChanged)) {
-                const tokens = await generateTokens(reply, targetUser);
-                accessToken = tokens.accessToken;
-                refreshToken = tokens.refreshToken;
+                await generateTokens(reply, targetUser);
             }
 
-            await reply.send({
-                user: userResponse(targetUser),
-                ...(accessToken && { accessToken }),
-                ...(refreshToken && { refreshToken }),
-            });
+            await reply.send({ user: userResponse(targetUser) });
         },
     });
 

@@ -2,7 +2,7 @@ import { FastifyReply, FastifyRequest, preHandlerAsyncHookHandler } from 'fastif
 
 import { ForbiddenError, UnauthorizedError } from './http-errors';
 import { JWTPayload, verifyAccessToken } from './jwt-helper';
-import { UserModel } from './mongodb/models/user.model';
+import { UserModel, UserRoles } from './mongodb/models/user.model';
 
 // Extend @fastify/jwt to type the user payload
 declare module '@fastify/jwt' {
@@ -17,7 +17,7 @@ declare module '@fastify/jwt' {
  * Throws UnauthorizedError if the token has been invalidated.
  */
 async function verifyAndValidateUser(request: FastifyRequest): Promise<JWTPayload> {
-    const payload = await verifyAccessToken(request);
+    const payload = verifyAccessToken(request);
     const user = await UserModel.findById(payload.userId).select('tokenVersion');
 
     if (!user || user.tokenVersion !== payload.tokenVersion) {
@@ -52,4 +52,9 @@ export function requireRole(allowedRoles: string[]): preHandlerAsyncHookHandler 
             throw new ForbiddenError('Insufficient permissions');
         }
     };
+}
+
+export async function ensureAnotherSudoAdmin(userId: string) {
+    const other = await UserModel.exists({ role: UserRoles.SUDO_ADMIN, _id: { $ne: userId } });
+    if (!other) throw new ForbiddenError('Cannot remove the last sudo-admin account');
 }

@@ -70,6 +70,4 @@ export async function generateTokens(reply: FastifyReply, user: UserDocument) {
 
     // Set as HttpOnly cookies
     setAuthCookies(reply, accessToken, refreshToken);
-
-    return { accessToken, refreshToken };
 }
