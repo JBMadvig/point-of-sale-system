@@ -1,3 +1,4 @@
+import { disconnectDevice } from '@services/websocket.service';
 import { FastifyPluginCallback, FastifySchema } from 'fastify';
 
 import { requireRole } from '@lib/auth-hooks';
@@ -27,6 +28,8 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
         ) => {
             // deviceTokenHook guarantees req.device exists
             await DeviceTokenModel.deleteOne({ _id: req.device!._id });
+
+            disconnectDevice(req.device!._id.toString());
 
             // Wipe the device cookie and the current user's auth cookies
             clearDeviceCookie(reply);

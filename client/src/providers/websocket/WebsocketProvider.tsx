@@ -1,65 +1,81 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { WebSocketContextType, WSListener, WSMessage } from '../../shared/types/websocket';
+import { useAuth } from '../../hooks/useAuth';
+import { ApiError } from '../../lib/api';
+import { authApi } from '../../endpoints/auth/api';
 import { Ctx } from './WebsocketContext';
 
-export function WebSocketProvider({ children }: { children: ReactNode }) {
+export function WebSocketProvider({ children, pos = false }: { children: ReactNode; pos?: boolean }) {
 	const qc = useQueryClient();
-	const ws = useRef<WebSocket | null>(null);
+	const userId = useAuth().user?._id;
 	const listeners = useRef<Map<string, Set<WSListener>>>(new Map());
 	const [connected, setConnected] = useState(false);
 
 	useEffect(() => {
 		const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 		const host = import.meta.env.VITE_WS_HOST ?? window.location.host;
-		const socket = new WebSocket(`${protocol}//${host}/ws`);
-		ws.current = socket;
+		let socket: WebSocket;
+		let retry: ReturnType<typeof setTimeout>;
+		let stopped = false;
 
-		socket.onopen = () => setConnected(true);
-		socket.onclose = () => setConnected(false);
+		function connect() {
+			socket = new WebSocket(`${protocol}//${host}/api/auth/ws${pos ? '/pos' : ''}`);
+			socket.onopen = () => {
+				setConnected(true);
+				if (!pos) qc.invalidateQueries({ queryKey: ['pos-session', userId] });
+			};
+			socket.onmessage = (e) => {
+				const msg: WSMessage = JSON.parse(e.data);
+				if (msg.type === 'item-scanned' || msg.type === 'new-item-scanned') {
+					qc.setQueryData(['last-scanned-item', userId], msg);
+				}
+				if (msg.type === 'pos-login' || msg.type === 'pos-logout') {
+					qc.invalidateQueries({ queryKey: ['pos-session', userId] });
+				}
+				listeners.current.get(msg.type)?.forEach((fn) => fn(msg));
+			};
+			socket.onclose = () => {
+				setConnected(false);
+				retry = setTimeout(reconnect, 3000);
+			};
+		}
 
-		socket.onmessage = (e) => {
-			const msg: WSMessage = JSON.parse(e.data);
-
-			if (msg.event === 'item-scanned' || msg.event === 'new-item-scanned') {
-				qc.setQueryData(['last-scanned-item'], msg);
+		async function reconnect() {
+			// A socket also closes when its access token expires. Renew via HTTP.
+			try {
+				const current = await authApi.me();
+				if (stopped) return;
+				if (current._id !== userId) qc.setQueryData(['auth', 'me'], current);
+				else connect();
+			} catch (error) {
+				if (stopped) return;
+				if (error instanceof ApiError && error.status === 401) {
+					qc.setQueryData(['auth', 'me'], null);
+					return;
+				}
+				retry = setTimeout(reconnect, 3000);
 			}
-			if (msg.event === 'pos-login' || msg.event === 'pos-logout') {
-				qc.invalidateQueries({ queryKey: ['pos-session'] });
-			}
+		}
 
-			listeners.current.get(msg.event)?.forEach((fn) => fn(msg));
-		};
-
-		const ping = setInterval(() => {
-			if (socket.readyState === WebSocket.OPEN) {
-				socket.send(JSON.stringify({ event: 'ping' }));
-			}
-		}, 30_000);
-
+		retry = setTimeout(connect, 0);
 		return () => {
-			clearInterval(ping);
-			socket.onopen = null;
+			stopped = true;
+			clearTimeout(retry);
+			if (!socket) return;
 			socket.onclose = null;
 			socket.onmessage = null;
+			socket.onopen = null;
 			if (socket.readyState === WebSocket.CONNECTING) {
 				socket.addEventListener('open', () => socket.close());
 			} else {
 				socket.close();
 			}
 		};
-	}, [qc]);
-
-	const rawSend = (payload: object) => {
-		if (ws.current?.readyState === WebSocket.OPEN) {
-			ws.current.send(JSON.stringify(payload));
-		}
-	};
+	}, [pos, qc, userId]);
 
 	const value: WebSocketContextType = {
 		connected,
-		subscribe: (roomId) => rawSend({ event: 'subscribe', room: roomId }),
-		unsubscribe: (roomId) => rawSend({ event: 'unsubscribe', room: roomId }),
 		on: (event, listener) => {
 			if (!listeners.current.has(event)) listeners.current.set(event, new Set());
 			listeners.current.get(event)!.add(listener as WSListener);
@@ -68,4 +84,4 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
 	};
 
 	return <Ctx.Provider value={value}>{children}</Ctx.Provider>
-}; 
+};

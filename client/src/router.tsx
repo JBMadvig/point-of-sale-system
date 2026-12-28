@@ -1,4 +1,6 @@
-import { createBrowserRouter, Navigate } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet } from 'react-router';
+import { DeviceProvider } from './providers/device/DeviceProvider';
+import { WebSocketProvider } from './providers/websocket/WebsocketProvider';
 import Landing from './pages/unit/Landing';
 import { RequireAuth } from './providers/auth/RequireAuth';
 import { RequireDevice } from './providers/device/RequireDevice';
@@ -18,12 +20,13 @@ export const router = createBrowserRouter([
             { path: cleanPath(unitRoutes.login), element: <UnitLogin /> },
             {
                 element: <RequireAuth />,
-                children: [{ path: cleanPath(unitRoutes.landing), element: <Landing /> }],
+                children: [{ path: cleanPath(unitRoutes.landing), element: <WebSocketProvider><Landing /></WebSocketProvider> }],
             },
         ],
     },
     {
         path: deviceRoutes.root,
+        element: <DeviceProvider><Outlet /></DeviceProvider>,
         children: [
             { index: true, element: <Navigate to={deviceRoutes.activate} replace /> },
             // Public routes — accessible without an activated device
@@ -33,15 +36,18 @@ export const router = createBrowserRouter([
                 element: <RequireDevice />,
                 children: [
                     { path: deviceRoutes.login, element: <POSLogin /> },
-                    // User-gated routes nested inside the device gate
                     {
                         element: <RequireAuth />,
-                        children: [{ path: deviceRoutes.pos, element: <PointOfSale /> }],
-                    },
-                    // Admin / sudo-admin routes
-                    {
-                        element: <RequireAuth allowedRoles={['admin', 'sudo-admin']} />,
-                        children: [{ path: deviceRoutes.inventory, element: <div>Inventory</div> }],
+                        children: [{
+                            element: <WebSocketProvider pos><Outlet /></WebSocketProvider>,
+                            children: [
+                                { path: deviceRoutes.pos, element: <PointOfSale /> },
+                                {
+                                    element: <RequireAuth allowedRoles={['admin', 'sudo-admin']} />,
+                                    children: [{ path: deviceRoutes.inventory, element: <div>Inventory</div> }],
+                                },
+                            ],
+                        }],
                     },
                 ],
             },

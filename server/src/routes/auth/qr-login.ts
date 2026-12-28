@@ -1,4 +1,4 @@
-import { sendToSubscribers } from '@services/websocket.service';
+import { disconnectDevice } from '@services/websocket.service';
 import { FastifyPluginCallback, FastifySchema } from 'fastify';
 
 import { deviceTokenHook } from '@lib/device-auth-hook';
@@ -54,12 +54,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
             // Generate tokens (sets HttpOnly cookies automatically)
             await generateTokens(reply, user);
 
-            // Notify phone via WebSocket
-            sendToSubscribers(`user:${user._id.toString()}`, {
-                type: 'pos-login',
-                userId: user._id.toString(),
-            });
-
+            disconnectDevice(req.device!._id.toString());
             await reply.send({ user: userResponse(user) });
         },
     });

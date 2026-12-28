@@ -12,15 +12,7 @@ import { httpErrorHandler, notFoundHandler } from '@lib/http-errors';
 import { connectToMongoDB } from '@lib/mongodb';
 import routes from './routes';
 
-(async () => {
-    console.log('⏱️  Starting server...');
-
-    const secret = process.env.JWT_SECRET;
-    if (!secret?.trim()) throw new Error('JWT_SECRET is required');
-
-    await connectToMongoDB();
-    await initCurrencyService();
-
+export async function buildServer(secret: string) {
     const fastify = Fastify().withTypeProvider<TypeBoxTypeProvider>();
 
     // Register JWT plugin
@@ -29,7 +21,6 @@ import routes from './routes';
     await fastify.register(cookiePlugin);
 
     await fastify.register(websocketPlugin);
-    await initWebsocket(fastify);
 
     await fastify.register(cors, {
         origin: true,
@@ -48,15 +39,31 @@ import routes from './routes';
     fastify.setErrorHandler(httpErrorHandler);
     fastify.setNotFoundHandler(notFoundHandler);
 
+    await initWebsocket(fastify);
     await fastify.register(routes, { prefix: '/api' });
 
+    return fastify;
+}
+
+async function start() {
+    console.log('⏱️  Starting server...');
+
+    const secret = process.env.JWT_SECRET;
+    if (!secret?.trim()) throw new Error('JWT_SECRET is required');
+
+    await connectToMongoDB();
+    await initCurrencyService();
+
+    const fastify = await buildServer(secret);
     const port = Number(process.env['SERVER_PORT']) || 9001;
     const address = await fastify.listen({ port, host: '0.0.0.0' });
 
     console.log(`💡 Server running on ${address}`);
+}
 
-})().catch((err) => {
-    console.error('An error occurred while starting the server:');
-    console.error(err);
-    process.exit(1);
-});
+if (require.main === module) {
+    start().catch((err) => {
+        console.error('An error occurred while starting the server:', err);
+        process.exit(1);
+    });
+}

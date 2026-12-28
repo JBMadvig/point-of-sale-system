@@ -1,17 +1,19 @@
 import { Button } from '@base-ui/react/button';
+import { useToast } from '../../../hooks/useToast';
 import { useAuth } from '../../../hooks/useAuth';
 import { PanelContent, PanelItem } from '../../../shared/components/SlidingPanel';
 import { ButtonGroup } from '../../../shared/components/ButtonGroup';
 import { ThemeButton } from '../../../shared/components/ThemeButton';
 
 export default function LandingSettings() {
+    const toast = useToast();
     const { logout } = useAuth();
 
     const onLogOut = async () => {
         try {
             await logout();
-        } catch (error) {
-            console.log(error);
+        } catch {
+            toast.add({ title: 'Unable to log out. Please retry.', type: 'error' });
         }
     };
 

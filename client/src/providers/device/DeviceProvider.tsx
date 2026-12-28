@@ -11,7 +11,6 @@ const DEVICE_STATUS_KEY = ['device-status'] as const;
 
 export function DeviceProvider({ children }: { children: ReactNode }) {
     const qc = useQueryClient();
-    const isUnitRoute = window.location.pathname.startsWith('/unit');
 
     const statusQuery = useQuery<DeviceActiveResponse | null>({
         queryKey: DEVICE_STATUS_KEY,
@@ -28,7 +27,6 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
         retry: (failCount, err) =>
             !(err instanceof ApiError && err.status === 401) && failCount < 2,
         staleTime: 5 * 60_000,
-        enabled: !isUnitRoute,
     });
 
     const activateMut = useMutation({

@@ -7,7 +7,7 @@ import { UserModel, UserRoles } from './mongodb/models/user.model';
 // Extend @fastify/jwt to type the user payload
 declare module '@fastify/jwt' {
     interface FastifyJWT {
-        payload: JWTPayload;
+        payload: Omit<JWTPayload, 'exp'>;
         user: JWTPayload;
     }
 }

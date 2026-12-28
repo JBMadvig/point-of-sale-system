@@ -5,6 +5,7 @@ import { UnauthorizedError } from './http-errors';
 import { UserDocument } from './mongodb/models/user.model';
 
 export interface JWTPayload {
+    exp: number;
     userId: string;
     email: string;
     role: string;

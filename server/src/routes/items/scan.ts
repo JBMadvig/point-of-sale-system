@@ -1,5 +1,5 @@
 import { convertFromDKK, displayCurrency } from '@services/currency.service';
-import { sendToSubscribers } from '@services/websocket.service';
+import { sendScan } from '@services/websocket.service';
 import { Type } from '@sinclair/typebox';
 import { FastifyPluginCallback, FastifySchema } from 'fastify';
 
@@ -46,7 +46,7 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
 
                 case !itemExists:
                     // Notify POS clients about the new barcode, so they can prompt the user to add it or use the barcode for creating new items
-                    sendToSubscribers(`pos:${targetUserId}`, {
+                    sendScan(req.user, {
                         type: 'new-item-scanned',
                         barcode,
                     });
@@ -68,8 +68,9 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
                         averagePrice: convertFromDKK(obj.averagePrice, currency),
                     };
 
-                    sendToSubscribers(`pos:${targetUserId}`, {
+                    sendScan(req.user, {
                         type: 'item-scanned',
+                        currency,
                         item: {
                             id: obj._id.toString(),
                             name: obj.name,

@@ -1,9 +1,8 @@
+import { connectedDevice } from '@services/websocket.service';
 import { FastifyPluginCallback, FastifySchema } from 'fastify';
 
-import { deviceTokenHook } from '@lib/device-auth-hook';
+import { authenticateHook } from '@lib/auth-hooks';
 import { FastifyReplyTypebox, FastifyRequestTypebox } from '@lib/fastify-types';
-import { verifyAccessToken } from '@lib/jwt-helper';
-import { UserModel } from '@lib/mongodb/models/user.model';
 import { posStatusResponseSchema } from '@lib/schemas/qr-auth.schema';
 
 export default <FastifyPluginCallback>function (app, _opts, done) {
@@ -17,23 +16,19 @@ export default <FastifyPluginCallback>function (app, _opts, done) {
         url: '/pos-status',
         method: 'GET',
         schema,
-        preHandler: [ deviceTokenHook ],
+        preHandler: [ authenticateHook ],
         handler: async (
             req: FastifyRequestTypebox<typeof schema>,
             reply: FastifyReplyTypebox<typeof schema>,
         ) => {
-            try {
-                const payload = verifyAccessToken(req);
-                const user = await UserModel.findById(payload.userId).select('tokenVersion');
+            const device = connectedDevice(req.user);
+            if (!device) return reply.send({ loggedIn: false });
 
-                if (!user || user.tokenVersion !== payload.tokenVersion) {
-                    return reply.send({ loggedIn: false });
-                }
-
-                return reply.send({ loggedIn: true, userId: payload.userId });
-            } catch {
-                return reply.send({ loggedIn: false });
-            }
+            return reply.send({
+                loggedIn: true,
+                userId: req.user.userId,
+                deviceName: device.deviceName,
+            });
         },
     });
 
