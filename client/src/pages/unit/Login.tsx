@@ -14,10 +14,11 @@ function LoginMain() {
 }
 
 export default function Login() {
-    const { user } = useAuth();
+    const { user, isLoading } = useAuth();
+    if (isLoading) return null;
 
     if (user) {
-        return <Navigate to={unitRoutes.login} replace />;
+        return <Navigate to={unitRoutes.landing} replace />;
     }
 
     return (

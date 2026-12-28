@@ -7,8 +7,6 @@ import { Input } from '@base-ui/react/input';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { validateEmail } from '../../../lib/validators/email.validator';
 import { useDevice } from '../../../hooks/useDevice';
-import { Navigate } from 'react-router';
-import { deviceRoutes } from '../../../shared/types/routes';
 import { useSlidingPanel } from '../../../shared/components/SlidingPanelContext';
 import ActivateDeviceFormInfoPanel from './ActivateDeviceFormInfoPanel';
 
@@ -22,20 +20,17 @@ export default function ActivateDeviceForm() {
     const {
         register,
         handleSubmit,
-        formState: { errors },
+        setError,
+        formState: { errors, isSubmitting },
     } = useForm<ActivateDeviceFormReq>();
     const { activate } = useDevice();
     const { openPanel } = useSlidingPanel();
 
     const onSubmit: SubmitHandler<ActivateDeviceFormReq> = async (data) => {
         try {
-            //Pos login needs to be done here
-            console.log(data);
             await activate(data.email, data.password, data.deviceName);
-            return <Navigate to={deviceRoutes.login} replace />;
-        } catch (error) {
-            console.log(error);
-            return;
+        } catch {
+            setError('root', { message: 'Device activation failed. Check your credentials and try again.' });
         }
     };
 
@@ -100,11 +95,13 @@ export default function ActivateDeviceForm() {
                         }
                     />
                 </Field.Root>
+                {errors.root && <p role='alert'>{errors.root.message}</p>}
                 <Button
+                    disabled={isSubmitting}
                     type='submit'
                     className='flex cursor-pointer items-center justify-center h-10 px-3.5 m-0 outline-0 border border-border rounded-md bg-dominant font-inherit text-base font-normal leading-6 text-text select-none hover:data-disabled:bg-dominant hover:bg-support active:data-disabled:bg-dominant active:bg-support focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-1 data-disabled:text-text-muted'
                 >
-                    Login
+                    Activate device
                 </Button>
             </Fieldset.Root>
         </Form>

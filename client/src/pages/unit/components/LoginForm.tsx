@@ -9,8 +9,6 @@ import { validateEmail } from '../../../lib/validators/email.validator';
 import { useSlidingPanel } from '../../../shared/components/SlidingPanelContext';
 import LoginInfoPanel from './LoginInfoPanel';
 import { useAuth } from '../../../hooks/useAuth';
-import { Navigate } from 'react-router';
-import { unitRoutes } from '../../../shared/types/routes';
 
 interface LoginFormReq {
     email: string;
@@ -22,18 +20,16 @@ export default function LoginForm() {
     const {
         register,
         handleSubmit,
-        formState: { errors },
+        setError,
+        formState: { errors, isSubmitting },
     } = useForm<LoginFormReq>();
     const { openPanel } = useSlidingPanel();
 
-    const onSubmit: SubmitHandler<LoginFormReq> = (data) => {
+    const onSubmit: SubmitHandler<LoginFormReq> = async (data) => {
         try {
-            login(data.email, data.password);
-
-            return <Navigate to={unitRoutes.landing} replace />;
-        } catch (error) {
-            console.log(error);
-            return;
+            await login(data.email, data.password);
+        } catch {
+            setError('root', { message: 'Login failed. Check your credentials and try again.' });
         }
     };
 
@@ -83,7 +79,9 @@ export default function LoginForm() {
                         }
                     />
                 </Field.Root>
+                {errors.root && <p role='alert'>{errors.root.message}</p>}
                 <Button
+                    disabled={isSubmitting}
                     type='submit'
                     className='flex cursor-pointer items-center justify-center h-10 px-3.5 m-0 outline-0 border border-border rounded-md bg-dominant font-inherit text-base font-normal leading-6 text-text select-none hover:data-disabled:bg-dominant hover:bg-support active:data-disabled:bg-dominant active:bg-support focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-1 data-disabled:text-text-muted'
                 >

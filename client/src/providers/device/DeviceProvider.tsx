@@ -4,6 +4,7 @@ import { type ReactNode } from 'react';
 import { authApi } from '../../endpoints/auth/api';
 import { ApiError } from '../../lib/api';
 import type { DeviceActiveResponse, DeviceContextType } from '../../shared/types/auth';
+import { deviceRoutes } from '../../shared/types/routes';
 import { Ctx } from './DeviceContext';
 
 const DEVICE_STATUS_KEY = ['device-status'] as const;
@@ -64,7 +65,7 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
             });
             // Hard reload: wipes React state, every provider re-initializes
             // clean, and the new /device-status query correctly sees "not activated".
-            window.location.href = '/activate-device';
+            window.location.href = deviceRoutes.activate;
         },
     });
 

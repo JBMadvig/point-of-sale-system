@@ -7,9 +7,9 @@ import { ThemeButton } from '../../../shared/components/ThemeButton';
 export default function LandingSettings() {
     const { logout } = useAuth();
 
-    const onLogOut = () => {
+    const onLogOut = async () => {
         try {
-            logout();
+            await logout();
         } catch (error) {
             console.log(error);
         }
